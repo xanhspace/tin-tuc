@@ -67,14 +67,14 @@ const phan = (tieuDe, ...con) => [el('h3', { textContent: tieuDe }), ...con];
 const gach = (ds) => el('ul', {}, ...ds.map((x) => el('li', { textContent: x })));
 
 function cauHoi(b) {
-  return `Đọc bài "${b.t}" tại ${b.l} (tóm tắt: ${b.m}). Hãy giải thích bằng tiếng Việt, ngắn gọn dễ hiểu: 1) chuyện gì, vì sao; 2) giải nghĩa từ chuyên ngành, viết tắt; 3) ai bị ảnh hưởng và thế nào; 4) 2-3 câu để tôi kể lại cho người khác. Không bịa thêm; nếu không mở được bài thì nói rõ.`;
+  return `Đọc bài "${b.t}" tại ${b.l} (tóm tắt: ${b.m}). Hãy giải thích bằng tiếng Việt, ngắn gọn dễ hiểu: 1) chuyện gì, vì sao; 2) giải nghĩa từ chuyên ngành, viết tắt; 3) ai bị ảnh hưởng và thế nào. Không bịa thêm; nếu không mở được bài thì nói rõ.`;
 }
 
 function mo(b) {
   const ai = b.ai;
   const tu = [...(ai?.tuKho ?? [])];
   for (const x of timTu(`${b.t} ${b.m}`)) if (!tu.some((y) => y.tu.toLowerCase() === x.tu.toLowerCase())) tu.push(x);
-  const chiaSe = `${b.t}\n\n${ai?.keLai || b.m}\n\nNguồn (${b.n}): ${b.l}`;
+  const chiaSe = `${b.t}\n\n${ai?.gon || b.m}\n\nNguồn (${b.n}): ${b.l}`;
   const bao = el('p', { className: 'nho', role: 'status' });
   const chep = async (vanBan, loi) => {
     try { await navigator.clipboard.writeText(vanBan); bao.textContent = loi; } catch { bao.textContent = 'Máy không cho chép tự động.'; }
@@ -94,7 +94,6 @@ function mo(b) {
       ...(ai.hoiDap?.length ? phan('Hỏi nhanh đáp gọn', ...ai.hoiDap.flatMap((x) => [el('p', {}, el('b', { textContent: x.hoi })), el('p', { textContent: x.dap })])) : []),
     ] : []),
     ...(tu.length ? phan('Giải nghĩa từ', el('ul', {}, ...tu.map((x) => el('li', {}, el('b', { textContent: x.tu }), `: ${x.nghia}`)))) : []),
-    ...(ai?.keLai ? phan('Kể lại cho người khác', el('p', { className: 'ke', textContent: ai.keLai })) : []),
     el('p', { className: 'nho', textContent: ai
       ? 'Phần phân tích do AI (Gemini) viết, có thể sai sót. Hãy đối chiếu bài gốc trước khi chia sẻ.'
       : 'Bài này chưa có phân tích tự động. Bấm "Hỏi ChatGPT" hoặc "Hỏi Gemini" để được giải thích kỹ.' }),
