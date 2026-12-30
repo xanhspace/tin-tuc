@@ -104,7 +104,9 @@ const mang = (x) => (Array.isArray(x) ? x : []);
 async function phanTich(muc, kho) {
   const khoa = process.env.GEMINI_API_KEY || (await readFile(GOC + 'gemini_key.txt', 'utf8').catch(() => '')).trim();
   if (!khoa) return console.log('Chưa có mã Gemini (gemini_key.txt) — bỏ qua phần phân tích AI.');
-  const model = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+  // Mẫu chính hay bị quá tải thì chuyển sang mẫu nhẹ hơn.
+  const cacMau = [...new Set([process.env.GEMINI_MODEL || 'gemini-flash-latest', 'gemini-flash-lite-latest'])];
+  let thu = 0;
   // Lần lượt mỗi tab một bài mới nhất, để tab nào cũng có phân tích.
   const hang = [];
   for (let i = 0; i < MOI_MUC; i++) for (const m of muc) if (m.bai[i] && !kho[m.bai[i].id]) hang.push(m.bai[i]);
@@ -112,7 +114,7 @@ async function phanTich(muc, kho) {
   for (let i = 0; i < cho.length; i += BAI_MOI_LUOT) {
     const nhom = await Promise.all(cho.slice(i, i + BAI_MOI_LUOT).map(async (b) => ({ id: b.id, tieuDe: b.t, noiDung: (await thanBai(b.l)) || b.m })));
     try {
-      for (const k of mang(await hoiGemini(khoa, model, nhom))) {
+      for (const k of mang(await hoiGemini(khoa, cacMau[thu], nhom))) {
         if (!nhom.some((b) => b.id === k.id)) continue;
         kho[k.id] = {
           gon: String(k.gon ?? ''), phanTich: mang(k.phanTich).map(String),
@@ -120,7 +122,11 @@ async function phanTich(muc, kho) {
           anhHuong: mang(k.anhHuong).map(String), keLai: String(k.keLai ?? ''),
         };
       }
-    } catch (e) { console.log(e.message); break; }
+    } catch (e) {
+      console.log(`${cacMau[thu]}: ${e.message.replace(/\s+/g, ' ')}`);
+      if (++thu >= cacMau.length) break;
+      i -= BAI_MOI_LUOT; // hỏi lại đúng nhóm này bằng mẫu dự phòng
+    }
     if (i + BAI_MOI_LUOT < cho.length) await new Promise((ok) => setTimeout(ok, 7000));
   }
 }
