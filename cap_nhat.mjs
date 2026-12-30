@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const GOC = fileURLToPath(new URL('.', import.meta.url));
 const MOI_MUC = 30;          // số bài giữ cho mỗi tab
 const BAI_MOI_LUOT = 5;      // số bài gửi Gemini trong một lần hỏi
-const SO_LUOT_HOI = 4;       // số lần hỏi Gemini tối đa mỗi lượt cập nhật
+const SO_LUOT_HOI = 6;       // số nhóm bài tối đa mỗi lượt cập nhật
 const BAN_VIET = 3;          // tăng số này khi đổi cách viết, để bài cũ được viết lại
 
 const VNE = (x) => ['VnExpress', `https://vnexpress.net/rss/${x}.rss`];
@@ -108,16 +108,18 @@ async function phanTich(muc, kho) {
   if (!khoa) return console.log('Chưa có mã Gemini (gemini_key.txt) — bỏ qua phần phân tích AI.');
   // Mẫu chính hay bị quá tải thì chuyển sang mẫu nhẹ hơn.
   const cacMau = [...new Set([process.env.GEMINI_MODEL || 'gemini-flash-latest', 'gemini-flash-lite-latest'])];
-  let thu = 0;
+  let loiLien = 0;
+  const batDau = Date.now();
   // Lần lượt mỗi tab một bài mới nhất, để tab nào cũng có phân tích.
   const hang = [];
   for (let i = 0; i < MOI_MUC; i++) for (const m of muc) if (m.bai[i] && kho[m.bai[i].id]?.v !== BAN_VIET) hang.push(m.bai[i]);
   hang.sort((a, b) => Boolean(kho[a.id]) - Boolean(kho[b.id])); // bài chưa có gì làm trước
   const cho = [...new Map(hang.map((b) => [b.id, b])).values()].slice(0, BAI_MOI_LUOT * SO_LUOT_HOI);
-  for (let i = 0; i < cho.length; i += BAI_MOI_LUOT) {
+  for (let i = 0; i < cho.length && Date.now() - batDau < 6 * 60000; i += BAI_MOI_LUOT) {
+    const mau = cacMau[loiLien % cacMau.length]; // lỗi thì đổi qua lại giữa hai mẫu
     const nhom = await Promise.all(cho.slice(i, i + BAI_MOI_LUOT).map(async (b) => ({ id: b.id, tieuDe: b.t, noiDung: (await thanBai(b.l)) || b.m })));
     try {
-      for (const k of mang(await hoiGemini(khoa, cacMau[thu], nhom))) {
+      for (const k of mang(await hoiGemini(khoa, mau, nhom))) {
         if (!nhom.some((b) => b.id === k.id)) continue;
         kho[k.id] = {
           v: BAN_VIET, gon: String(k.gon ?? ''), noiDung: mang(k.noiDung).map(String), conSo: mang(k.conSo).map(String),
@@ -129,10 +131,14 @@ async function phanTich(muc, kho) {
         };
       }
     } catch (e) {
-      console.log(`${cacMau[thu]}: ${e.message.replace(/\s+/g, ' ')}`);
-      if (++thu >= cacMau.length) break;
-      i -= BAI_MOI_LUOT; // hỏi lại đúng nhóm này bằng mẫu dự phòng
+      console.log(`${mau}: ${e.message.replace(/\s+/g, ' ')}`);
+      // Hết lượt miễn phí (429) thì dừng; quá tải thì chờ rồi hỏi lại đúng nhóm này.
+      if (e.message.includes('HTTP 429') || ++loiLien >= 6) break;
+      i -= BAI_MOI_LUOT;
+      await new Promise((ok) => setTimeout(ok, 20000));
+      continue;
     }
+    loiLien = 0;
     if (i + BAI_MOI_LUOT < cho.length) await new Promise((ok) => setTimeout(ok, 7000));
   }
 }
