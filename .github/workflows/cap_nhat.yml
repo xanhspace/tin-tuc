@@ -1,8 +1,7 @@
 # Chạy trên GitHub: lấy tin, phân tích bằng Gemini (nếu có mã), đưa lên https://tin-tuc.web.app
 name: cap-nhat
 on:
-  schedule:
-    - cron: '13,28,43,58 * * * *'
+  # cron-job.org (job "Tin tức", 30 phút/lần) gọi workflow_dispatch; lịch của GitHub không tự chạy.
   workflow_dispatch:
 permissions:
   contents: read
