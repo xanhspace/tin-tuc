@@ -97,6 +97,7 @@ function mo(b) {
     el('p', { className: 'nho', textContent: ai
       ? 'Phần phân tích do AI (Gemini) viết, có thể sai sót. Hãy đối chiếu bài gốc trước khi chia sẻ.'
       : 'Bài này chưa có phân tích tự động. Bấm "Hỏi ChatGPT" hoặc "Hỏi Gemini" để được giải thích kỹ.' }),
+    window.nutDocToanBai?.(b),
     el('div', { className: 'nut' },
       el('a', { textContent: 'Đọc bài gốc ↗', href: b.l, target: '_blank', rel: 'noopener noreferrer' }),
       el('a', { textContent: 'Hỏi ChatGPT', href: 'https://chatgpt.com/?q=' + encodeURIComponent(cauHoi(b)), target: '_blank', rel: 'noopener noreferrer' }),

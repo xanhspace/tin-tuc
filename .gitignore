@@ -5,3 +5,5 @@ public/tin.json
 .firebase/
 *firebase-adminsdk*.json
 firebase-debug.log
+.wrangler/
+_dev.log
