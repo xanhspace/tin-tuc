@@ -1,0 +1,29 @@
+# Chạy trên GitHub: lấy tin, phân tích bằng Gemini (nếu có mã), đưa lên https://tin-tuc.web.app
+name: cap-nhat
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cap-nhat
+jobs:
+  cap-nhat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g firebase-tools@15
+      - name: Cập nhật
+        env:
+          FIREBASE_KHOA: ${{ secrets.FIREBASE_KHOA }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          printf '%s' "$FIREBASE_KHOA" > "$RUNNER_TEMP/firebase.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase.json"
+          # Chưa nạp khóa Firebase thì chỉ lấy tin thử, không đưa lên.
+          if [ -n "$FIREBASE_KHOA" ]; then node cap_nhat.mjs --dua-len; else node cap_nhat.mjs; fi

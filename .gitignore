@@ -1,0 +1,7 @@
+gemini_key.txt
+kho_phan_tich.json
+loi.log
+public/tin.json
+.firebase/
+*firebase-adminsdk*.json
+firebase-debug.log
