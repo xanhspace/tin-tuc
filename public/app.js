@@ -87,8 +87,11 @@ function mo(b) {
     el('p', { textContent: ai?.gon || b.m }),
     ...(ai?.noiDung?.length ? phan('Nội dung', ...ai.noiDung.map((x) => el('p', { textContent: x }))) : []),
     ...(ai ? [
+      ...(ai.conSo?.length ? phan('Con số chính', gach(ai.conSo)) : []),
+      ...(ai.mocThoiGian?.length ? phan('Mốc thời gian', el('ul', {}, ...ai.mocThoiGian.map((x) => el('li', {}, el('b', { textContent: x.luc }), `: ${x.viec}`)))) : []),
       ...phan('Phân tích', gach(ai.phanTich)),
       ...phan('Ai bị ảnh hưởng', gach(ai.anhHuong)),
+      ...(ai.hoiDap?.length ? phan('Hỏi nhanh đáp gọn', ...ai.hoiDap.flatMap((x) => [el('p', {}, el('b', { textContent: x.hoi })), el('p', { textContent: x.dap })])) : []),
     ] : []),
     ...(tu.length ? phan('Giải nghĩa từ', el('ul', {}, ...tu.map((x) => el('li', {}, el('b', { textContent: x.tu }), `: ${x.nghia}`)))) : []),
     ...(ai?.keLai ? phan('Kể lại cho người khác', el('p', { className: 'ke', textContent: ai.keLai })) : []),
