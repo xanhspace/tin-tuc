@@ -85,6 +85,7 @@ function mo(b) {
     el('small', { className: 'nho', textContent: `${b.n} · ${truoc(b.d)}` }),
     anh(b.a),
     el('p', { textContent: ai?.gon || b.m }),
+    ...(ai?.noiDung?.length ? phan('Nội dung', ...ai.noiDung.map((x) => el('p', { textContent: x }))) : []),
     ...(ai ? [
       ...phan('Phân tích', gach(ai.phanTich)),
       ...phan('Ai bị ảnh hưởng', gach(ai.anhHuong)),
